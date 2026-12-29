@@ -1,0 +1,2418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Frost &amp; Brew Cafe — Warm Cups, Snowy Moments</title>
+  <!-- Optional Google Fonts with clean system fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <!-- Client-side PDF generation libraries (with fallback to window.print()) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & WINTER PALETTE
+       ========================================================================== */
+    :root {
+      --frost-bg-1: #e8f1f8;
+      --frost-bg-2: #d4e6f1;
+      --frost-accent: #7fb3d5;
+      --frost-accent-dark: #4a89b8;
+      --snow-white: #ffffff;
+      --snow-soft: #f8fbfd;
+      --icy-silver: #cbd5e1;
+      --icy-border: #dce7f0;
+      --slate-dark: #1e293b;
+      --slate-muted: #475569;
+      --espresso: #3b2a24;
+      --espresso-hover: #2a1d18;
+      --amber: #b47b4a;
+      --amber-light: #d9a773;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --success: #15803d;
+      --success-soft: #dcfce7;
+      --shadow-sm: 0 2px 8px rgba(30, 41, 59, 0.06);
+      --shadow-md: 0 8px 24px rgba(30, 41, 59, 0.08);
+      --shadow-lg: 0 16px 40px rgba(30, 41, 59, 0.12);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      color: var(--slate-dark);
+      background: linear-gradient(145deg, var(--frost-bg-1) 0%, #eef5fb 45%, var(--frost-bg-2) 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.5;
+      position: relative;
+    }
+
+    /* Background Snow Canvas */
+    #snow-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* App Wrapper sits above snow */
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ==========================================================================
+       STICKY HORIZONTAL NAVIGATION BAR
+       ========================================================================== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--icy-border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .nav-container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--espresso), var(--amber));
+      color: var(--snow-white);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(59, 42, 36, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-family: var(--font-serif);
+      font-size: 1.35rem;
+      line-height: 1.1;
+      color: var(--espresso);
+      letter-spacing: -0.01em;
+    }
+
+    .brand-text span {
+      font-size: 0.72rem;
+      color: var(--slate-muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-weight: 500;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--slate-dark);
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      font-weight: 500;
+      padding: 0.6rem 1.1rem;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      transition: all 0.22s ease;
+    }
+
+    .nav-btn:hover {
+      background: rgba(127, 179, 213, 0.18);
+      color: var(--espresso);
+    }
+
+    .nav-btn.active {
+      background: var(--espresso);
+      color: var(--snow-white);
+      box-shadow: 0 4px 12px rgba(59, 42, 36, 0.22);
+    }
+
+    .cart-badge {
+      background: var(--amber);
+      color: var(--snow-white);
+      font-size: 0.72rem;
+      font-weight: 700;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease;
+    }
+
+    .nav-btn.active .cart-badge {
+      background: var(--snow-white);
+      color: var(--espresso);
+    }
+
+    /* ==========================================================================
+       MAIN CONTENT & PAGE TRANSITIONS
+       ========================================================================== */
+    .main-content {
+      flex: 1;
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.75rem 1.5rem 3rem;
+    }
+
+    .page-view {
+      display: none;
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    .page-view.active {
+      display: block;
+      animation: fadeSlideIn 0.35s ease forwards;
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Common Card / Panel Styling */
+    .frost-card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: var(--shadow-md);
+      border-radius: var(--radius-lg);
+    }
+
+    .btn {
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 0.65rem 1.25rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--espresso);
+      color: var(--snow-white);
+      box-shadow: 0 4px 12px rgba(59, 42, 36, 0.2);
+    }
+
+    .btn-primary:hover {
+      background: var(--espresso-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(59, 42, 36, 0.28);
+    }
+
+    .btn-amber {
+      background: var(--amber);
+      color: var(--snow-white);
+      box-shadow: 0 4px 12px rgba(180, 123, 74, 0.25);
+    }
+
+    .btn-amber:hover {
+      background: #9e683b;
+      transform: translateY(-1px);
+    }
+
+    .btn-frost {
+      background: var(--snow-soft);
+      color: var(--slate-dark);
+      border-color: var(--icy-silver);
+    }
+
+    .btn-frost:hover {
+      background: var(--frost-bg-1);
+      border-color: var(--frost-accent);
+    }
+
+    .btn-danger-outline {
+      background: transparent;
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+
+    .btn-danger-outline:hover {
+      background: var(--danger-soft);
+    }
+
+    .btn-sm {
+      padding: 0.42rem 0.8rem;
+      font-size: 0.82rem;
+    }
+
+    /* Section Header */
+    .section-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .section-header h2 {
+      font-family: var(--font-serif);
+      font-size: 2rem;
+      color: var(--espresso);
+      line-height: 1.2;
+    }
+
+    .section-header p {
+      color: var(--slate-muted);
+      font-size: 0.96rem;
+      margin-top: 0.25rem;
+    }
+
+    /* ==========================================================================
+       PAGE 1: HOME / THOUGHTS
+       ========================================================================== */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.95fr;
+      gap: 1.5rem;
+      margin-bottom: 1.75rem;
+      align-items: stretch;
+    }
+
+    .hero-banner {
+      padding: 2.75rem 2.5rem;
+      background:
+        radial-gradient(circle at top right, rgba(127, 179, 213, 0.28), transparent 55%),
+        radial-gradient(circle at bottom left, rgba(180, 123, 74, 0.14), transparent 50%),
+        rgba(255, 255, 255, 0.9);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: var(--frost-bg-1);
+      color: var(--espresso);
+      border: 1px solid var(--frost-accent);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      width: fit-content;
+      margin-bottom: 1.1rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .hero-banner h2 {
+      font-family: var(--font-serif);
+      font-size: clamp(2.1rem, 3.6vw, 3.2rem);
+      color: var(--espresso);
+      line-height: 1.12;
+      margin-bottom: 0.9rem;
+    }
+
+    .hero-tagline {
+      font-size: 1.12rem;
+      color: var(--slate-muted);
+      max-width: 560px;
+      margin-bottom: 1.75rem;
+      font-weight: 400;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+    }
+
+    /* Rotating Winter Thoughts Panel */
+    .thoughts-card {
+      padding: 2rem;
+      background: linear-gradient(155deg, #1e293b 0%, #3b2a24 100%);
+      color: var(--snow-white);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .thoughts-card::after {
+      content: "❄";
+      position: absolute;
+      right: -14px;
+      top: -22px;
+      font-size: 8.5rem;
+      color: rgba(255, 255, 255, 0.06);
+      pointer-events: none;
+    }
+
+    .thoughts-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--amber-light);
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+
+    .quote-text {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 1.42rem;
+      line-height: 1.48;
+      color: var(--snow-white);
+      margin-bottom: 1rem;
+      transition: opacity 0.3s ease;
+      min-height: 110px;
+      display: flex;
+      align-items: center;
+    }
+
+    .quote-author {
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      margin-bottom: 1.25rem;
+    }
+
+    .thoughts-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      padding-top: 1rem;
+    }
+
+    .quote-dots {
+      display: flex;
+      gap: 0.4rem;
+    }
+
+    .quote-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.3);
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      transition: all 0.2s ease;
+    }
+
+    .quote-dot.active {
+      background: var(--amber-light);
+      width: 22px;
+      border-radius: 999px;
+    }
+
+    /* Featured Highlights Grid */
+    .highlights-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+    }
+
+    .highlight-card {
+      padding: 1.65rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .highlight-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .highlight-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: var(--frost-bg-1);
+      color: var(--espresso);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .highlight-card h3 {
+      font-family: var(--font-serif);
+      font-size: 1.25rem;
+      color: var(--espresso);
+    }
+
+    .highlight-card p {
+      font-size: 0.9rem;
+      color: var(--slate-muted);
+    }
+
+    /* ==========================================================================
+       PAGE 2: MENU PAGE (WITH PHOTO UPLOAD)
+       ========================================================================== */
+    .menu-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+
+    .category-tabs {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .cat-tab {
+      border: 1px solid var(--icy-silver);
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--slate-dark);
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 500;
+      padding: 0.5rem 1rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .cat-tab:hover {
+      border-color: var(--frost-accent);
+      background: var(--snow-white);
+    }
+
+    .cat-tab.active {
+      background: var(--espresso);
+      color: var(--snow-white);
+      border-color: var(--espresso);
+    }
+
+    /* Collapsible Add New Item Form */
+    .add-item-panel {
+      margin-bottom: 1.5rem;
+      padding: 1.5rem;
+      display: none;
+    }
+
+    .add-item-panel.open {
+      display: block;
+      animation: fadeSlideIn 0.28s ease;
+    }
+
+    .add-item-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      align-items: start;
+      margin-top: 1rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .form-group.span-2 {
+      grid-column: span 2;
+    }
+
+    .form-group label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--slate-dark);
+    }
+
+    .form-control {
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      padding: 0.6rem 0.85rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--icy-silver);
+      background: var(--snow-white);
+      color: var(--slate-dark);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      width: 100%;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--frost-accent-dark);
+      box-shadow: 0 0 0 3px rgba(127, 179, 213, 0.25);
+    }
+
+    textarea.form-control {
+      resize: vertical;
+      min-height: 76px;
+    }
+
+    /* Menu Grid - Landscape Multi-Column */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+    }
+
+    .menu-card {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--icy-border);
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .menu-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .menu-photo-wrap {
+      position: relative;
+      height: 175px;
+      background: linear-gradient(135deg, var(--frost-bg-1), var(--frost-bg-2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .menu-photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .menu-photo-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      color: var(--slate-muted);
+      font-size: 0.8rem;
+      text-align: center;
+      padding: 1rem;
+    }
+
+    .menu-photo-placeholder .icon-big {
+      font-size: 2.6rem;
+      line-height: 1;
+    }
+
+    .cat-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(30, 41, 59, 0.78);
+      color: var(--snow-white);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.28rem 0.65rem;
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
+    }
+
+    .upload-overlay-btn {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--espresso);
+      border: 1px solid var(--icy-silver);
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.32rem 0.7rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.18s ease;
+    }
+
+    .upload-overlay-btn:hover {
+      background: var(--espresso);
+      color: var(--snow-white);
+      border-color: var(--espresso);
+    }
+
+    .menu-card-body {
+      padding: 1.15rem 1.2rem;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 0.5rem;
+    }
+
+    .menu-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .menu-card-top h3 {
+      font-family: var(--font-serif);
+      font-size: 1.15rem;
+      color: var(--espresso);
+      line-height: 1.25;
+    }
+
+    .menu-price {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--amber);
+      white-space: nowrap;
+    }
+
+    .menu-desc {
+      font-size: 0.86rem;
+      color: var(--slate-muted);
+      flex: 1;
+    }
+
+    .menu-card-actions {
+      margin-top: 0.6rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .menu-card-actions .btn-primary {
+      flex: 1;
+    }
+
+    .new-item-preview {
+      width: 100%;
+      height: 110px;
+      border-radius: var(--radius-sm);
+      border: 1px dashed var(--frost-accent);
+      background: var(--snow-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: var(--slate-muted);
+      font-size: 0.82rem;
+    }
+
+    .new-item-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* ==========================================================================
+       PAGE 3: BILLING & RECEIPT (LANDSCAPE SPLIT LAYOUT)
+       ========================================================================== */
+    .billing-layout {
+      display: grid;
+      grid-template-columns: 1.2fr 0.85fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .billing-panel {
+      padding: 1.5rem;
+    }
+
+    .customer-fields {
+      display: grid;
+      grid-template-columns: 1.4fr 0.6fr;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid var(--icy-border);
+    }
+
+    .cart-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .cart-item-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto auto;
+      gap: 0.85rem;
+      align-items: center;
+      padding: 0.85rem 1rem;
+      background: var(--snow-soft);
+      border: 1px solid var(--icy-border);
+      border-radius: var(--radius-sm);
+    }
+
+    .cart-item-info h4 {
+      font-size: 0.96rem;
+      color: var(--espresso);
+      font-weight: 600;
+    }
+
+    .cart-item-info span {
+      font-size: 0.8rem;
+      color: var(--slate-muted);
+    }
+
+    .qty-control {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--icy-silver);
+      border-radius: 999px;
+      background: var(--snow-white);
+      overflow: hidden;
+    }
+
+    .qty-btn {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      color: var(--espresso);
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+
+    .qty-btn:hover {
+      background: var(--frost-bg-1);
+    }
+
+    .qty-val {
+      min-width: 26px;
+      text-align: center;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .cart-line-total {
+      font-weight: 700;
+      color: var(--espresso);
+      min-width: 68px;
+      text-align: right;
+      font-size: 0.94rem;
+    }
+
+    .remove-btn {
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 0.2rem 0.35rem;
+      border-radius: 6px;
+      transition: color 0.15s, background 0.15s;
+    }
+
+    .remove-btn:hover {
+      color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    .empty-cart {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: var(--slate-muted);
+    }
+
+    .empty-cart .empty-icon {
+      font-size: 2.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .cart-actions-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--icy-border);
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    /* Receipt Preview Panel */
+    .receipt-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .receipt-paper {
+      background: #ffffff;
+      border: 1px solid var(--icy-silver);
+      border-radius: var(--radius-md);
+      padding: 2rem 1.75rem;
+      box-shadow: var(--shadow-md);
+      color: #1e293b;
+      font-family: 'Courier New', Courier, monospace;
+      position: relative;
+    }
+
+    .receipt-header {
+      text-align: center;
+      border-bottom: 2px dashed #cbd5e1;
+      padding-bottom: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .receipt-header h3 {
+      font-family: var(--font-serif);
+      font-size: 1.5rem;
+      color: var(--espresso);
+      letter-spacing: 0.02em;
+    }
+
+    .receipt-header p {
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      color: var(--slate-muted);
+      margin-top: 0.2rem;
+    }
+
+    .receipt-meta {
+      font-size: 0.82rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.35rem 0.75rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px dashed #cbd5e1;
+    }
+
+    .receipt-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      margin-bottom: 1rem;
+    }
+
+    .receipt-table th {
+      text-align: left;
+      border-bottom: 1px solid #94a3b8;
+      padding: 0.4rem 0;
+      font-weight: 700;
+    }
+
+    .receipt-table th:nth-child(2),
+    .receipt-table td:nth-child(2) {
+      text-align: center;
+    }
+
+    .receipt-table th:last-child,
+    .receipt-table td:last-child {
+      text-align: right;
+    }
+
+    .receipt-table td {
+      padding: 0.4rem 0;
+      border-bottom: 1px dotted #e2e8f0;
+    }
+
+    .receipt-totals {
+      border-top: 2px dashed #cbd5e1;
+      padding-top: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.38rem;
+      font-size: 0.88rem;
+    }
+
+    .receipt-total-row {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .receipt-total-row.grand {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--espresso);
+      border-top: 1px solid #94a3b8;
+      padding-top: 0.5rem;
+      margin-top: 0.25rem;
+    }
+
+    .receipt-footer {
+      text-align: center;
+      margin-top: 1.25rem;
+      padding-top: 0.85rem;
+      border-top: 1px dashed #cbd5e1;
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      color: var(--slate-muted);
+    }
+
+    /* ==========================================================================
+       PAGE 4: FEEDBACK PAGE (STAR RATING)
+       ========================================================================== */
+    .feedback-form-card {
+      padding: 1.75rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .feedback-form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .feedback-form-grid .span-3 {
+      grid-column: span 3;
+    }
+
+    .star-rating {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.35rem 0;
+    }
+
+    .star-btn {
+      background: transparent;
+      border: none;
+      font-size: 1.85rem;
+      color: #cbd5e1;
+      cursor: pointer;
+      line-height: 1;
+      transition: transform 0.15s ease, color 0.15s ease;
+      padding: 0 2px;
+    }
+
+    .star-btn.hovered,
+    .star-btn.selected {
+      color: #d97706;
+    }
+
+    .star-btn:hover {
+      transform: scale(1.15);
+    }
+
+    .rating-hint {
+      font-size: 0.82rem;
+      color: var(--slate-muted);
+      margin-left: 0.5rem;
+      font-weight: 500;
+    }
+
+    .reviews-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+    }
+
+    .review-card {
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .review-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+
+    .review-author {
+      font-weight: 700;
+      color: var(--espresso);
+      font-size: 1rem;
+    }
+
+    .review-date {
+      font-size: 0.75rem;
+      color: var(--slate-muted);
+    }
+
+    .review-stars {
+      color: #d97706;
+      font-size: 0.95rem;
+      letter-spacing: 1px;
+    }
+
+    .review-fav {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      background: var(--frost-bg-1);
+      color: var(--espresso);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      width: fit-content;
+    }
+
+    .review-comment {
+      font-size: 0.9rem;
+      color: var(--slate-dark);
+      font-style: italic;
+      line-height: 1.5;
+    }
+
+    /* ==========================================================================
+       TOAST NOTIFICATION & FOOTER
+       ========================================================================== */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 100;
+      background: var(--espresso);
+      color: var(--snow-white);
+      padding: 0.75rem 1.2rem;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      transform: translateY(120%);
+      opacity: 0;
+      transition: all 0.28s ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* Bottom Quick Navigation Bar (Back + Billing & Receipt) */
+    .bottom-nav-bar {
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 1.5rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .site-footer {
+      text-align: center;
+      padding: 1.25rem 1rem;
+      font-size: 0.84rem;
+      color: var(--slate-muted);
+      border-top: 1px solid rgba(203, 213, 225, 0.55);
+      background: rgba(255, 255, 255, 0.45);
+    }
+
+    /* ==========================================================================
+       RESPONSIVE BREAKPOINTS
+       ========================================================================== */
+    @media (max-width: 1080px) {
+      .menu-grid,
+      .reviews-grid,
+      .highlights-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .hero-grid,
+      .billing-layout {
+        grid-template-columns: 1fr;
+      }
+      .add-item-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .feedback-form-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .feedback-form-grid .span-3 {
+        grid-column: span 2;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .nav-container {
+        justify-content: center;
+      }
+      .menu-grid,
+      .reviews-grid,
+      .highlights-grid,
+      .add-item-grid,
+      .feedback-form-grid,
+      .customer-fields {
+        grid-template-columns: 1fr;
+      }
+      .form-group.span-2,
+      .feedback-form-grid .span-3 {
+        grid-column: span 1;
+      }
+      .hero-banner {
+        padding: 1.75rem 1.4rem;
+      }
+      .cart-item-row {
+        grid-template-columns: 1fr auto;
+        gap: 0.5rem;
+      }
+    }
+
+    /* ==========================================================================
+       DEDICATED PRINT / SAVE AS PDF CSS
+       Hides navigation, snow, buttons, and left panel; prints only the receipt.
+       ========================================================================== */
+    @media print {
+      @page {
+        margin: 12mm;
+      }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      #snow-canvas,
+      .navbar,
+      .site-footer,
+      .toast,
+      .no-print,
+      #page-home,
+      #page-menu,
+      #page-feedback,
+      .billing-panel,
+      .section-header {
+        display: none !important;
+      }
+      #page-billing {
+        display: block !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      .main-content {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .billing-layout {
+        display: block !important;
+      }
+      .receipt-wrapper {
+        width: 100% !important;
+        max-width: 420px !important;
+        margin: 0 auto !important;
+      }
+      .receipt-paper {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        padding: 1.5rem !important;
+        border-radius: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Lightweight Falling Snow Canvas -->
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- Sticky Top Horizontal Navigation Bar -->
+    <header class="navbar no-print">
+      <div class="nav-container">
+        <div class="brand" onclick="switchPage('home')" title="Go to Home">
+          <div class="brand-icon" aria-hidden="true">
+            <!-- Simple Coffee Cup SVG -->
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 8h1a4 4 0 1 1 0 8h-1"></path>
+              <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path>
+              <line x1="6" y1="2" x2="6" y2="4"></line>
+              <line x1="10" y1="2" x2="10" y2="4"></line>
+              <line x1="14" y1="2" x2="14" y2="4"></line>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>Frost &amp; Brew Cafe</h1>
+            <span>Winter Coffee House</span>
+          </div>
+        </div>
+
+        <nav class="nav-links" aria-label="Primary Navigation">
+          <button class="nav-btn active" data-page="home" onclick="switchPage('home')">
+            ❄️ Home / Thoughts
+          </button>
+          <button class="nav-btn" data-page="menu" onclick="switchPage('menu')">
+            ☕ Menu
+          </button>
+          <button class="nav-btn" data-page="billing" onclick="switchPage('billing')">
+            🧾 Billing &amp; Receipt
+            <span class="cart-badge" id="nav-cart-badge">0</span>
+          </button>
+          <button class="nav-btn" data-page="feedback" onclick="switchPage('feedback')">
+            ⭐ Feedback
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main SPA Container -->
+    <main class="main-content">
+      <!-- ====================================================================
+           PAGE 1: HOME / THOUGHTS
+           ==================================================================== -->
+      <section id="page-home" class="page-view active" aria-label="Home and Daily Thoughts">
+        <div class="hero-grid">
+          <!-- Hero Welcome Card -->
+          <div class="frost-card hero-banner">
+            <span class="hero-pill">❄ Cozy Winter Season • Open Daily 8 AM – 10 PM</span>
+            <h2>Frost &amp; Brew Cafe</h2>
+            <p class="hero-tagline">
+              Warm cups, snowy moments, and stories shared in every sip. Settle in by the frost-rimmed window with small-batch roasts and oven-warm winter pastries.
+            </p>
+            <div class="hero-actions">
+              <button class="btn btn-primary" onclick="switchPage('menu')">
+                ☕ Explore Menu
+              </button>
+              <button class="btn btn-frost" onclick="switchPage('billing')">
+                🧾 View Current Bill
+              </button>
+            </div>
+          </div>
+
+          <!-- Rotating Daily Winter Thoughts -->
+          <aside class="thoughts-card" aria-label="Daily Winter Thoughts">
+            <div>
+              <div class="thoughts-label">
+                <span>✨</span> Daily Winter Thoughts
+              </div>
+              <blockquote class="quote-text" id="quote-text">
+                “A cup of hot coffee on a snowy morning is the warmest kind of quiet magic.”
+              </blockquote>
+              <p class="quote-author" id="quote-author">— Frost &amp; Brew Journal</p>
+            </div>
+            <div class="thoughts-footer">
+              <div class="quote-dots" id="quote-dots" aria-label="Quote indicators"></div>
+              <button class="btn btn-amber btn-sm" onclick="nextQuote()">
+                Next Thought ↻
+              </button>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Featured Highlights Landscape Grid -->
+        <div class="section-header" style="margin-top: 2rem;">
+          <div>
+            <h2>Winter Highlights</h2>
+            <p>What makes every visit to Frost &amp; Brew feel like home.</p>
+          </div>
+        </div>
+
+        <div class="highlights-grid">
+          <div class="frost-card highlight-card">
+            <div class="highlight-icon" aria-hidden="true">🔥</div>
+            <h3>Fireplace Lounge</h3>
+            <p>Plush window seats, soft wool throws, and gentle acoustic playlists overlooking softly falling snow.</p>
+          </div>
+          <div class="frost-card highlight-card">
+            <div class="highlight-icon" aria-hidden="true">🫘</div>
+            <h3>Small-Batch Roasts</h3>
+            <p>Freshly ground single-origin beans brewed slowly for rich cocoa, roasted hazelnut, and caramel notes.</p>
+          </div>
+          <div class="frost-card highlight-card">
+            <div class="highlight-icon" aria-hidden="true">🥐</div>
+            <h3>Fresh Winter Pastries</h3>
+            <p>Flaky butter croissants, spiced cinnamon rolls, and warm apple tarts baked right in our morning oven.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           PAGE 2: MENU PAGE (WITH PHOTO UPLOAD)
+           ==================================================================== -->
+      <section id="page-menu" class="page-view" aria-label="Cafe Menu">
+        <div class="section-header">
+          <div>
+            <h2>Our Winter Menu</h2>
+            <p>Browse our cozy brews &amp; bakes. Upload your own photos directly onto any item card or add a custom item.</p>
+          </div>
+          <button class="btn btn-amber" onclick="toggleAddItemForm()">
+            ＋ Add New Item with Photo
+          </button>
+        </div>
+
+        <!-- Collapsible Add New Item Form -->
+        <div class="frost-card add-item-panel" id="add-item-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+            <h3 style="font-family:var(--font-serif); color:var(--espresso); font-size:1.3rem;">Add Custom Menu Item</h3>
+            <button class="btn btn-frost btn-sm" onclick="toggleAddItemForm()">Close ✕</button>
+          </div>
+          <form id="add-item-form" onsubmit="handleAddNewItem(event)">
+            <div class="add-item-grid">
+              <div class="form-group">
+                <label for="new-item-name">Item Name *</label>
+                <input type="text" id="new-item-name" class="form-control" placeholder="e.g., Cardamom Snow Latte" required />
+              </div>
+              <div class="form-group">
+                <label for="new-item-category">Category *</label>
+                <select id="new-item-category" class="form-control" required>
+                  <option value="Hot Coffee">Hot Coffee</option>
+                  <option value="Cold Brews">Cold Brews</option>
+                  <option value="Winter Pastries">Winter Pastries</option>
+                  <option value="Snacks">Snacks</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="new-item-price">Price (₹) *</label>
+                <input type="number" id="new-item-price" class="form-control" min="1" step="1" placeholder="e.g., 240" required />
+              </div>
+              <div class="form-group">
+                <label for="new-item-photo">Upload Photo (Optional)</label>
+                <input type="file" id="new-item-photo" class="form-control" accept="image/*" onchange="previewNewItemPhoto(event)" />
+              </div>
+              <div class="form-group span-2">
+                <label for="new-item-desc">Short Description *</label>
+                <textarea id="new-item-desc" class="form-control" placeholder="Describe the warm flavors and ingredients..." required></textarea>
+              </div>
+              <div class="form-group">
+                <label>Photo Preview</label>
+                <div class="new-item-preview" id="new-item-preview">No photo selected</div>
+              </div>
+              <div class="form-group" style="justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary" style="width:100%; height:44px;">
+                  Save to Menu
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Category Filter Tabs -->
+        <div class="menu-toolbar">
+          <div class="category-tabs" id="category-tabs" role="tablist" aria-label="Menu Categories">
+            <button class="cat-tab active" data-cat="All" onclick="filterMenu('All')">All</button>
+            <button class="cat-tab" data-cat="Hot Coffee" onclick="filterMenu('Hot Coffee')">Hot Coffee</button>
+            <button class="cat-tab" data-cat="Cold Brews" onclick="filterMenu('Cold Brews')">Cold Brews</button>
+            <button class="cat-tab" data-cat="Winter Pastries" onclick="filterMenu('Winter Pastries')">Winter Pastries</button>
+            <button class="cat-tab" data-cat="Snacks" onclick="filterMenu('Snacks')">Snacks</button>
+          </div>
+          <span id="menu-count-label" style="font-size:0.86rem; color:var(--slate-muted); font-weight:500;"></span>
+        </div>
+
+        <!-- Menu Items Grid -->
+        <div class="menu-grid" id="menu-grid"></div>
+      </section>
+
+      <!-- ====================================================================
+           PAGE 3: BILLING & RECEIPT (PRINT AS PDF)
+           ==================================================================== -->
+      <section id="page-billing" class="page-view" aria-label="Billing and Receipt">
+        <div class="section-header no-print">
+          <div>
+            <h2>Billing &amp; Receipt</h2>
+            <p>Adjust quantities, enter guest details, and print or save a clean PDF receipt.</p>
+          </div>
+          <button class="btn btn-frost" onclick="switchPage('menu')">
+            ← Add More Items
+          </button>
+        </div>
+
+        <div class="billing-layout">
+          <!-- Left Panel: Live Cart & Controls -->
+          <div class="frost-card billing-panel no-print">
+            <h3 style="font-family:var(--font-serif); color:var(--espresso); margin-bottom:1rem; font-size:1.35rem;">
+              Order Details
+            </h3>
+
+            <div class="customer-fields">
+              <div class="form-group">
+                <label for="customer-name">Customer Name</label>
+                <input type="text" id="customer-name" class="form-control" placeholder="e.g., Aarav Sharma" oninput="updateReceiptMeta()" />
+              </div>
+              <div class="form-group">
+                <label for="table-number">Table No.</label>
+                <input type="text" id="table-number" class="form-control" placeholder="e.g., T-04" oninput="updateReceiptMeta()" />
+              </div>
+            </div>
+
+            <div class="cart-list" id="cart-list"></div>
+
+            <div class="cart-actions-bar">
+              <button class="btn btn-danger-outline btn-sm" onclick="clearCart()">
+                🗑 Clear Cart
+              </button>
+              <div style="font-weight:700; color:var(--espresso); font-size:1.05rem;">
+                Total (incl. 5% GST): <span id="cart-summary-total">₹0.00</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Panel: Receipt Preview -->
+          <div class="receipt-wrapper">
+            <div class="receipt-paper" id="receipt-paper">
+              <div class="receipt-header">
+                <h3>Frost &amp; Brew Cafe</h3>
+                <p>Warm cups, snowy moments, and stories shared in every sip.</p>
+                <p>Alpine Lane, Winter Quarter • GSTIN: 32AABCF1234D1Z5</p>
+              </div>
+
+              <div class="receipt-meta">
+                <div><strong>Bill No:</strong> <span id="rcpt-bill-no">#FB-1024</span></div>
+                <div style="text-align:right;"><strong>Date:</strong> <span id="rcpt-date"></span></div>
+                <div><strong>Guest:</strong> <span id="rcpt-guest">Walk-in Guest</span></div>
+                <div style="text-align:right;"><strong>Table:</strong> <span id="rcpt-table">—</span></div>
+              </div>
+
+              <table class="receipt-table" aria-label="Receipt Items">
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>Qty</th>
+                    <th>Amount</th>
+                  </tr>
+                </thead>
+                <tbody id="rcpt-items-body">
+                  <tr>
+                    <td colspan="3" style="text-align:center; color:#64748b; padding:1rem 0;">No items added yet.</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="receipt-totals">
+                <div class="receipt-total-row">
+                  <span>Subtotal</span>
+                  <span id="rcpt-subtotal">₹0.00</span>
+                </div>
+                <div class="receipt-total-row">
+                  <span>GST (5%)</span>
+                  <span id="rcpt-gst">₹0.00</span>
+                </div>
+                <div class="receipt-total-row grand">
+                  <span>Grand Total</span>
+                  <span id="rcpt-grand">₹0.00</span>
+                </div>
+              </div>
+
+              <div class="receipt-footer">
+                <p>Thank you for warming up with us today! ❄</p>
+                <p style="margin-top:0.2rem;">Please keep this receipt for your records.</p>
+            <button class="btn btn-primary no-print" style="width:100%; padding:0.85rem;" onclick="downloadReceiptPDF()">
+              ⬇ Download Receipt as PDF
+            </button>
+            <button class="btn btn-frost no-print" style="width:100%; padding:0.75rem;" onclick="printReceipt()">
+              🖨 Print / Save Receipt as PDF
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           PAGE 4: FEEDBACK PAGE (WITH STAR RATING)
+           ==================================================================== -->
+      <section id="page-feedback" class="page-view" aria-label="Customer Feedback">
+        <div class="section-header">
+          <div>
+            <h2>Share Your Winter Story</h2>
+            <p>Rate your visit and tell us which warm cup made your day.</p>
+          </div>
+        </div>
+
+        <div class="frost-card feedback-form-card">
+          <h3 style="font-family:var(--font-serif); color:var(--espresso); font-size:1.3rem;">Leave a Review</h3>
+          <form id="feedback-form" onsubmit="handleFeedbackSubmit(event)">
+            <div class="feedback-form-grid">
+              <div class="form-group">
+                <label for="fb-name">Your Name *</label>
+                <input type="text" id="fb-name" class="form-control" placeholder="e.g., Meera Nair" required />
+              </div>
+
+              <div class="form-group">
+                <label for="fb-item">Favorite Item *</label>
+                <select id="fb-item" class="form-control" required></select>
+              </div>
+
+              <div class="form-group">
+                <label>Your Rating *</label>
+                <div class="star-rating" id="star-rating" role="radiogroup" aria-label="Star Rating">
+                  <button type="button" class="star-btn" data-value="1" aria-label="1 star">★</button>
+                  <button type="button" class="star-btn" data-value="2" aria-label="2 stars">★</button>
+                  <button type="button" class="star-btn" data-value="3" aria-label="3 stars">★</button>
+                  <button type="button" class="star-btn" data-value="4" aria-label="4 stars">★</button>
+                  <button type="button" class="star-btn" data-value="5" aria-label="5 stars">★</button>
+                  <span class="rating-hint" id="rating-hint">Select rating</span>
+                </div>
+              </div>
+
+              <div class="form-group span-3">
+                <label for="fb-comment">Comments / Thoughts *</label>
+                <textarea id="fb-comment" class="form-control" placeholder="Tell us about your cozy moment at Frost & Brew..." required></textarea>
+              </div>
+
+              <div class="form-group span-3" style="align-items:flex-end;">
+                <button type="submit" class="btn btn-primary">
+                  Submit Feedback
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="section-header">
+          <div>
+            <h2>Guest Reviews</h2>
+            <p id="review-summary-text">Warm words from our cozy community.</p>
+          </div>
+        </div>
+
+        <div class="reviews-grid" id="reviews-grid"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Quick Navigation Bar: Back & Billing & Receipt -->
+    <div class="bottom-nav-bar no-print" aria-label="Bottom Navigation">
+      <button type="button" class="btn btn-frost" id="bottom-back-btn" onclick="goBackPage()">
+        ← Back
+      </button>
+      <button type="button" class="btn btn-primary" onclick="switchPage('billing')">
+        🧾 Billing &amp; Receipt
+        <span class="cart-badge" id="bottom-cart-badge">0</span>
+      </button>
+    </div>
+
+    <!-- Footer -->
+    <footer class="site-footer no-print">
+      <strong>Frost &amp; Brew Cafe</strong> — Warm cups, snowy moments, and stories shared in every sip. © 2026
+    </footer>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Hidden reusable file input for per-card photo uploads -->
+  <input type="file" id="card-photo-input" accept="image/*" style="display:none;" />
+
+  <script>
+    /* ==========================================================================
+       INITIAL DATA & LOCALSTORAGE KEYS
+       ========================================================================== */
+    const STORAGE_KEYS = {
+      MENU: 'frost_brew_menu_v1',
+      CART: 'frost_brew_cart_v1',
+      FEEDBACK: 'frost_brew_feedback_v1',
+      CUSTOMER: 'frost_brew_customer_v1'
+    };
+
+    const WINTER_QUOTES = [
+      {
+        text: '“A cup of hot coffee on a snowy morning is the warmest kind of quiet magic.”',
+        author: '— Frost & Brew Journal'
+      },
+      {
+        text: '“Snow falls softly outside, steam curls gently inside, and time slows down to a single sip.”',
+        author: '— Morning Reflections'
+      },
+      {
+        text: '“Good coffee warms the hands; good company and cozy corners warm the soul.”',
+        author: '— Winter Table Notes'
+      },
+      {
+        text: '“Every snowflake is unique, just like every story shared over our espresso bar.”',
+        author: '— Fireside Thoughts'
+      },
+      {
+        text: '“Let the wind howl past the frost-rimmed glass—inside, it smells like cinnamon and roasted beans.”',
+        author: '— December Comforts'
+      }
+    ];
+
+    const DEFAULT_MENU_ITEMS = [
+      {
+        id: 'item-1',
+        name: 'Spiced Fireside Latte',
+        category: 'Hot Coffee',
+        price: 220,
+        description: 'Double espresso folded with velvety steamed milk, cinnamon, nutmeg, and warm brown sugar.',
+        icon: '☕',
+        photo: ''
+      },
+      {
+        id: 'item-2',
+        name: 'Snowy Alpine Mocha',
+        category: 'Hot Coffee',
+        price: 245,
+        description: 'Rich dark chocolate melted into espresso, topped with whipped cream and a dusting of cocoa.',
+        icon: '🍫',
+        photo: ''
+      },
+      {
+        id: 'item-3',
+        name: 'Maple Vanilla Cappuccino',
+        category: 'Hot Coffee',
+        price: 210,
+        description: 'Balanced espresso with frothy milk foam, real maple syrup, and a hint of Madagascar vanilla.',
+        icon: '🍁',
+        photo: ''
+      },
+      {
+        id: 'item-4',
+        name: 'Frostbite Nitro Cold Brew',
+        category: 'Cold Brews',
+        price: 230,
+        description: '18-hour slow-steeped cold brew served silky smooth with cascading micro-foam.',
+        icon: '🧊',
+        photo: ''
+      },
+      {
+        id: 'item-5',
+        name: 'Salted Caramel Iced Brew',
+        category: 'Cold Brews',
+        price: 240,
+        description: 'Chilled artisan coffee layered over cold cream and house-made salted caramel drizzle.',
+        icon: '🥤',
+        photo: ''
+      },
+      {
+        id: 'item-6',
+        name: 'Warm Cinnamon Swirl Roll',
+        category: 'Winter Pastries',
+        price: 165,
+        description: 'Soft brioche dough spiraled with Ceylon cinnamon and finished with cream cheese glaze.',
+        icon: '🥐',
+        photo: ''
+      },
+      {
+        id: 'item-7',
+        name: 'Spiced Apple Crumble Tart',
+        category: 'Winter Pastries',
+        price: 185,
+        description: 'Tender baked apples spiced with clove beneath a golden butter-oat crumble.',
+        icon: '🥧',
+        photo: ''
+      },
+      {
+        id: 'item-8',
+        name: 'Smoked Cheese & Herb Toastie',
+        category: 'Snacks',
+        price: 195,
+        description: 'Artisan sourdough pressed crisp with aged cheddar, mozzarella, and rosemary butter.',
+        icon: '🥪',
+        photo: ''
+      },
+      {
+        id: 'item-9',
+        name: 'Garlic Butter Croissant Bites',
+        category: 'Snacks',
+        price: 155,
+        description: 'Flaky warm pastry bites brushed with roasted garlic herb butter and sea salt.',
+        icon: '🥖',
+        photo: ''
+      }
+    ];
+
+    const DEFAULT_REVIEWS = [
+      {
+        id: 'rev-1',
+        name: 'Ananya Krishnan',
+        favoriteItem: 'Spiced Fireside Latte',
+        rating: 5,
+        comment: 'The aroma hits you the moment you step inside. That Spiced Fireside Latte by the window is pure winter comfort!',
+        date: 'Dec 26, 2026'
+      },
+      {
+        id: 'rev-2',
+        name: 'Rohan Menon',
+        favoriteItem: 'Warm Cinnamon Swirl Roll',
+        rating: 5,
+        comment: 'Softest cinnamon rolls in town and such a peaceful atmosphere for reading or catching up with friends.',
+        date: 'Dec 27, 2026'
+      },
+      {
+        id: 'rev-3',
+        name: 'Priya Nair',
+        favoriteItem: 'Frostbite Nitro Cold Brew',
+        rating: 4,
+        comment: 'Even in chilly weather I could not resist the nitro cold brew—super smooth and balanced!',
+        date: 'Dec 28, 2026'
+      }
+    ];
+
+    /* App State */
+    let menuItems = loadFromStorage(STORAGE_KEYS.MENU, DEFAULT_MENU_ITEMS);
+    let cart = loadFromStorage(STORAGE_KEYS.CART, []);
+    let reviews = loadFromStorage(STORAGE_KEYS.FEEDBACK, DEFAULT_REVIEWS);
+    let activeCategory = 'All';
+    let currentQuoteIndex = 0;
+    let quoteTimer = null;
+    let selectedRating = 0;
+    let pendingUploadItemId = null;
+    let newItemPhotoData = '';
+    const billNumber = '#FB-' + Math.floor(1000 + Math.random() * 9000);
+    let currentPage = 'home';
+    let pageHistory = [];
+    function loadFromStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(fallback));
+      } catch (e) {
+        return JSON.parse(JSON.stringify(fallback));
+      }
+    }
+
+    function saveToStorage(key, data) {
+      try {
+        localStorage.setItem(key, JSON.stringify(data));
+      } catch (e) {
+        // Gracefully ignore quota exceeded errors (e.g., very large uploaded photos)
+        showToast('Saved in session (storage full for large image).');
+      }
+    }
+
+    /* Escape HTML to prevent injection */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /* Toast notification helper */
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2600);
+    }
+
+    /* ==========================================================================
+       SPA NAVIGATION
+       ========================================================================== */
+    function switchPage(pageId, recordHistory = true) {
+      if (recordHistory && currentPage && currentPage !== pageId) {
+        pageHistory.push(currentPage);
+      }
+      currentPage = pageId;
+
+      document.querySelectorAll('.page-view').forEach((sec) => {
+        sec.classList.remove('active');
+      });
+      const target = document.getElementById('page-' + pageId);
+      if (target) {
+        target.classList.add('active');
+      }
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.page === pageId);
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      if (pageId === 'billing') {
+        renderCart();
+      } else if (pageId === 'feedback') {
+        populateFavoriteItemDropdown();
+        renderReviews();
+      }
+    }
+
+    function goBackPage() {
+      if (pageHistory.length > 0) {
+        const previous = pageHistory.pop();
+        switchPage(previous, false);
+      } else if (currentPage !== 'home') {
+        switchPage('home', false);
+      } else {
+        switchPage('menu', false);
+      }
+    }
+
+    /* ==========================================================================
+       ROTATING WINTER THOUGHTS
+       ========================================================================== */
+    function initQuotes() {
+      const dotsContainer = document.getElementById('quote-dots');
+      dotsContainer.innerHTML = WINTER_QUOTES.map((_, idx) =>
+        `<button class="quote-dot ${idx === 0 ? 'active' : ''}" aria-label="Quote ${idx + 1}" onclick="setQuote(${idx})"></button>`
+      ).join('');
+      setQuote(0);
+      quoteTimer = setInterval(nextQuote, 7000);
+    }
+
+    function setQuote(index) {
+      currentQuoteIndex = index;
+      const textEl = document.getElementById('quote-text');
+      const authorEl = document.getElementById('quote-author');
+      textEl.style.opacity = '0';
+      setTimeout(() => {
+        textEl.textContent = WINTER_QUOTES[index].text;
+        authorEl.textContent = WINTER_QUOTES[index].author;
+        textEl.style.opacity = '1';
+      }, 180);
+
+      document.querySelectorAll('.quote-dot').forEach((dot, idx) => {
+        dot.classList.toggle('active', idx === index);
+      });
+    }
+
+    function nextQuote() {
+      const next = (currentQuoteIndex + 1) % WINTER_QUOTES.length;
+      setQuote(next);
+      clearInterval(quoteTimer);
+      quoteTimer = setInterval(nextQuote, 7000);
+    }
+
+    /* ==========================================================================
+       MENU RENDERING, FILTERING & PHOTO UPLOAD
+       ========================================================================== */
+    function filterMenu(category) {
+      activeCategory = category;
+      document.querySelectorAll('.cat-tab').forEach((tab) => {
+        tab.classList.toggle('active', tab.dataset.cat === category);
+      });
+      renderMenu();
+    }
+
+    function renderMenu() {
+      const grid = document.getElementById('menu-grid');
+      const countLabel = document.getElementById('menu-count-label');
+      const filtered = activeCategory === 'All'
+        ? menuItems
+        : menuItems.filter((item) => item.category === activeCategory);
+
+      countLabel.textContent = `Showing ${filtered.length} ${filtered.length === 1 ? 'item' : 'items'}`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="frost-card" style="grid-column:1/-1; padding:2.5rem; text-align:center; color:var(--slate-muted);">No items in this category yet.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((item) => {
+        const photoContent = item.photo
+          ? `<img src="${item.photo}" alt="${escapeHtml(item.name)}" />`
+          : `<div class="menu-photo-placeholder">
+               <span class="icon-big">${escapeHtml(item.icon || '☕')}</span>
+               <span>Upload a photo</span>
+             </div>`;
+
+        return `
+          <article class="menu-card">
+            <div class="menu-photo-wrap">
+              ${photoContent}
+              <span class="cat-badge">${escapeHtml(item.category)}</span>
+              <button class="upload-overlay-btn" type="button" onclick="triggerCardPhotoUpload('${escapeHtml(item.id)}')">
+                📷 ${item.photo ? 'Change' : 'Upload'} Photo
+              </button>
+            </div>
+            <div class="menu-card-body">
+              <div class="menu-card-top">
+                <h3>${escapeHtml(item.name)}</h3>
+                <span class="menu-price">₹${Number(item.price).toFixed(0)}</span>
+              </div>
+              <p class="menu-desc">${escapeHtml(item.description)}</p>
+              <div class="menu-card-actions">
+                <button class="btn btn-primary btn-sm" type="button" onclick="addToCart('${escapeHtml(item.id)}')">
+                  ＋ Add to Bill
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function triggerCardPhotoUpload(itemId) {
+      pendingUploadItemId = itemId;
+      const input = document.getElementById('card-photo-input');
+      input.value = '';
+      input.click();
+    }
+
+    document.getElementById('card-photo-input').addEventListener('change', function (e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file || !pendingUploadItemId) return;
+
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const dataUrl = ev.target.result;
+        const item = menuItems.find((m) => m.id === pendingUploadItemId);
+        if (item) {
+          item.photo = dataUrl;
+          saveToStorage(STORAGE_KEYS.MENU, menuItems);
+          renderMenu();
+          showToast(`Updated photo for "${item.name}"!`);
+        }
+        pendingUploadItemId = null;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    /* Add New Item Form */
+    function toggleAddItemForm() {
+      const panel = document.getElementById('add-item-panel');
+      panel.classList.toggle('open');
+    }
+
+    function previewNewItemPhoto(event) {
+      const file = event.target.files && event.target.files[0];
+      const preview = document.getElementById('new-item-preview');
+      if (!file) {
+        newItemPhotoData = '';
+        preview.textContent = 'No photo selected';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        newItemPhotoData = ev.target.result;
+        preview.innerHTML = `<img src="${newItemPhotoData}" alt="Preview" />`;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function getCategoryIcon(category) {
+      switch (category) {
+        case 'Hot Coffee': return '☕';
+        case 'Cold Brews': return '🧊';
+        case 'Winter Pastries': return '🥐';
+        case 'Snacks': return '🥪';
+        default: return '✨';
+      }
+    }
+
+    function handleAddNewItem(event) {
+      event.preventDefault();
+      const name = document.getElementById('new-item-name').value.trim();
+      const category = document.getElementById('new-item-category').value;
+      const price = parseFloat(document.getElementById('new-item-price').value);
+      const description = document.getElementById('new-item-desc').value.trim();
+
+      if (!name || isNaN(price) || price <= 0 || !description) {
+        showToast('Please fill in all required fields.');
+        return;
+      }
+
+      const newItem = {
+        id: 'item-' + Date.now(),
+        name,
+        category,
+        price,
+        description,
+        icon: getCategoryIcon(category),
+        photo: newItemPhotoData
+      };
+
+      menuItems.unshift(newItem);
+      saveToStorage(STORAGE_KEYS.MENU, menuItems);
+      populateFavoriteItemDropdown();
+
+      document.getElementById('add-item-form').reset();
+      newItemPhotoData = '';
+      document.getElementById('new-item-preview').textContent = 'No photo selected';
+      document.getElementById('add-item-panel').classList.remove('open');
+
+      filterMenu('All');
+      showToast(`Added "${name}" to the menu!`);
+    }
+
+    /* ==========================================================================
+       CART, BILLING & RECEIPT
+       ========================================================================== */
+    function updateCartBadge() {
+      const totalQty = cart.reduce((sum, entry) => sum + entry.qty, 0);
+      const badge = document.getElementById('nav-cart-badge');
+      if (badge) badge.textContent = totalQty;
+      const bottomBadge = document.getElementById('bottom-cart-badge');
+      if (bottomBadge) bottomBadge.textContent = totalQty;
+    }
+
+    function addToCart(itemId) {
+      const item = menuItems.find((m) => m.id === itemId);
+      if (!item) return;
+
+      const existing = cart.find((c) => c.id === itemId);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({
+          id: item.id,
+          name: item.name,
+          price: Number(item.price),
+          qty: 1
+        });
+      }
+
+      saveToStorage(STORAGE_KEYS.CART, cart);
+      updateCartBadge();
+      renderCart();
+      showToast(`Added "${item.name}" to your bill.`);
+    }
+
+    function adjustQty(itemId, delta) {
+      const entry = cart.find((c) => c.id === itemId);
+      if (!entry) return;
+      entry.qty += delta;
+      if (entry.qty <= 0) {
+        cart = cart.filter((c) => c.id !== itemId);
+      }
+      saveToStorage(STORAGE_KEYS.CART, cart);
+      updateCartBadge();
+      renderCart();
+    }
+
+    function removeFromCart(itemId) {
+      cart = cart.filter((c) => c.id !== itemId);
+      saveToStorage(STORAGE_KEYS.CART, cart);
+      updateCartBadge();
+      renderCart();
+    }
+
+    function clearCart() {
+      if (cart.length === 0) return;
+      cart = [];
+      saveToStorage(STORAGE_KEYS.CART, cart);
+      updateCartBadge();
+      renderCart();
+      showToast('Cart cleared.');
+    }
+
+    function updateReceiptMeta() {
+      const nameInput = document.getElementById('customer-name').value.trim();
+      const tableInput = document.getElementById('table-number').value.trim();
+
+      document.getElementById('rcpt-guest').textContent = nameInput || 'Walk-in Guest';
+      document.getElementById('rcpt-table').textContent = tableInput || '—';
+
+      saveToStorage(STORAGE_KEYS.CUSTOMER, { name: nameInput, table: tableInput });
+    }
+
+    function loadCustomerMeta() {
+      const saved = loadFromStorage(STORAGE_KEYS.CUSTOMER, { name: '', table: '' });
+      document.getElementById('customer-name').value = saved.name || '';
+      document.getElementById('table-number').value = saved.table || '';
+      document.getElementById('rcpt-guest').textContent = saved.name || 'Walk-in Guest';
+      document.getElementById('rcpt-table').textContent = saved.table || '—';
+      document.getElementById('rcpt-bill-no').textContent = billNumber;
+      const now = new Date();
+      document.getElementById('rcpt-date').textContent = now.toLocaleDateString('en-IN', {
+        day: '2-digit', month: 'short', year: 'numeric'
+      });
+    }
+
+    function renderCart() {
+      const cartList = document.getElementById('cart-list');
+      const rcptBody = document.getElementById('rcpt-items-body');
+
+      if (cart.length === 0) {
+        cartList.innerHTML = `
+          <div class="empty-cart">
+            <div class="empty-icon">☕</div>
+            <p><strong>Your bill is empty.</strong></p>
+            <p style="font-size:0.86rem; margin-top:0.25rem;">Visit the Menu page to add cozy drinks and pastries.</p>
+          </div>
+        `;
+        rcptBody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:#64748b; padding:1rem 0;">No items added yet.</td></tr>`;
+      } else {
+        cartList.innerHTML = cart.map((entry) => `
+          <div class="cart-item-row">
+            <div class="cart-item-info">
+              <h4>${escapeHtml(entry.name)}</h4>
+              <span>₹${entry.price.toFixed(2)} each</span>
+            </div>
+            <div class="qty-control" aria-label="Quantity for ${escapeHtml(entry.name)}">
+              <button class="qty-btn" type="button" onclick="adjustQty('${escapeHtml(entry.id)}', -1)">−</button>
+              <span class="qty-val">${entry.qty}</span>
+              <button class="qty-btn" type="button" onclick="adjustQty('${escapeHtml(entry.id)}', 1)">+</button>
+            </div>
+            <div class="cart-line-total">₹${(entry.price * entry.qty).toFixed(2)}</div>
+            <button class="remove-btn" type="button" title="Remove item" onclick="removeFromCart('${escapeHtml(entry.id)}')">✕</button>
+          </div>
+        `).join('');
+
+        rcptBody.innerHTML = cart.map((entry) => `
+          <tr>
+            <td>${escapeHtml(entry.name)}</td>
+            <td>${entry.qty}</td>
+            <td>₹${(entry.price * entry.qty).toFixed(2)}</td>
+          </tr>
+        `).join('');
+      }
+
+      const subtotal = cart.reduce((sum, entry) => sum + entry.price * entry.qty, 0);
+      const gst = subtotal * 0.05;
+      const grandTotal = subtotal + gst;
+
+      document.getElementById('rcpt-subtotal').textContent = `₹${subtotal.toFixed(2)}`;
+      document.getElementById('rcpt-gst').textContent = `₹${gst.toFixed(2)}`;
+      document.getElementById('rcpt-grand').textContent = `₹${grandTotal.toFixed(2)}`;
+      document.getElementById('cart-summary-total').textContent = `₹${grandTotal.toFixed(2)}`;
+    }
+
+    function printReceipt() {
+      if (cart.length === 0) {
+        showToast('Add at least one item before printing a receipt.');
+        return;
+      }
+      window.print();
+    }
+
+    async function downloadReceiptPDF() {
+      if (cart.length === 0) {
+        showToast('Add at least one item before downloading a receipt.');
+        return;
+      }
+
+      const receiptEl = document.getElementById('receipt-paper');
+      const hasLibraries = typeof window.html2canvas === 'function' &&
+        window.jspdf && typeof window.jspdf.jsPDF === 'function';
+
+      if (!hasLibraries) {
+        showToast('Opening print dialog to save as PDF...');
+        window.print();
+        return;
+      }
+
+      try {
+        showToast('Generating your PDF receipt...');
+        const canvas = await window.html2canvas(receiptEl, {
+          scale: 2,
+          backgroundColor: '#ffffff',
+          useCORS: true
+        });
+        const imgData = canvas.toDataURL('image/png');
+        const { jsPDF } = window.jspdf;
+        const pdfWidth = 105; // A6-like receipt width in mm
+        const pdfHeight = Math.max(148, (canvas.height * pdfWidth) / canvas.width);
+        const pdf = new jsPDF({
+          orientation: 'portrait',
+          unit: 'mm',
+          format: [pdfWidth, pdfHeight]
+        });
+
+        pdf.addImage(imgData, 'PNG', 4, 4, pdfWidth - 8, ((canvas.height * (pdfWidth - 8)) / canvas.width));
+        const safeBillNo = billNumber.replace(/[^a-zA-Z0-9_-]/g, '');
+        pdf.save(`Frost_and_Brew_Receipt_${safeBillNo}.pdf`);
+        showToast('Receipt PDF downloaded!');
+      } catch (err) {
+        showToast('Could not generate PDF directly. Opening print dialog...');
+        window.print();
+      }
+    }
+
+    function populateFavoriteItemDropdown() {
+      const select = document.getElementById('fb-item');
+      select.innerHTML = menuItems.map((item) =>
+        `<option value="${escapeHtml(item.name)}">${escapeHtml(item.name)}</option>`
+      ).join('');
+    }
+
+    function handleFeedbackSubmit(event) {
+      event.preventDefault();
+      const name = document.getElementById('fb-name').value.trim();
+      const favoriteItem = document.getElementById('fb-item').value;
+      const comment = document.getElementById('fb-comment').value.trim();
+
+      if (selectedRating === 0) {
+        showToast('Please click a star rating before submitting.');
+        return;
+      }
+
+      const newReview = {
+        id: 'rev-' + Date.now(),
+        name,
+        favoriteItem,
+        rating: selectedRating,
+        comment,
+        date: new Date().toLocaleDateString('en-IN', {
+          day: '2-digit', month: 'short', year: 'numeric'
+        })
+      };
+
+      reviews.unshift(newReview);
+      saveToStorage(STORAGE_KEYS.FEEDBACK, reviews);
+      renderReviews();
+
+      document.getElementById('feedback-form').reset();
+      selectedRating = 0;
+      document.querySelectorAll('#star-rating .star-btn').forEach((b) => b.classList.remove('selected'));
+      document.getElementById('rating-hint').textContent = 'Select rating';
+      showToast('Thank you for sharing your winter review! ☕');
+    }
+
+    function renderReviews() {
+      const grid = document.getElementById('reviews-grid');
+      const summary = document.getElementById('review-summary-text');
+
+      if (reviews.length > 0) {
+        const avg = reviews.reduce((s, r) => s + r.rating, 0) / reviews.length;
+        summary.textContent = `${reviews.length} cozy reviews • Average rating: ${avg.toFixed(1)} / 5 ★`;
+      } else {
+        summary.textContent = 'Be the first to leave a cozy review!';
+      }
+
+      grid.innerHTML = reviews.map((rev) => {
+        const stars = '★'.repeat(rev.rating) + '☆'.repeat(5 - rev.rating);
+        return `
+          <article class="frost-card review-card">
+            <div class="review-top">
+              <div>
+                <div class="review-author">${escapeHtml(rev.name)}</div>
+                <div class="review-date">${escapeHtml(rev.date)}</div>
+              </div>
+              <div class="review-stars" aria-label="${rev.rating} out of 5 stars">${stars}</div>
+            </div>
+            <span class="review-fav">☕ ${escapeHtml(rev.favoriteItem)}</span>
+            <p class="review-comment">“${escapeHtml(rev.comment)}”</p>
+          </article>
+        `;
+      }).join('');
+    }
+
+    /* ==========================================================================
+       LIGHTWEIGHT FALLING SNOW ANIMATION (CANVAS)
+       ========================================================================== */
+    function initSnowAnimation() {
+      const canvas = document.getElementById('snow-canvas');
+      const ctx = canvas.getContext('2d');
+      let width = canvas.width = window.innerWidth;
+      let height = canvas.height = window.innerHeight;
+
+      const flakeCount = Math.min(85, Math.floor(width / 16));
+      const flakes = Array.from({ length: flakeCount }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 2.8 + 1.2,
+        speedY: Math.random() * 0.8 + 0.35,
+        speedX: Math.random() * 0.5 - 0.25,
+        alpha: Math.random() * 0.55 + 0.35
+      }));
+
+      window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      function animate() {
+        ctx.clearRect(0, 0, width, height);
+        for (let i = 0; i < flakes.length; i++) {
+          const f = flakes[i];
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+          ctx.fill();
+
+          f.y += f.speedY;
+          f.x += f.speedX + Math.sin(f.y * 0.01) * 0.25;
+
+          if (f.y > height + 5) {
+            f.y = -5;
+            f.x = Math.random() * width;
+          }
+          if (f.x > width + 5) f.x = -5;
+          if (f.x < -5) f.x = width + 5;
+        }
+        requestAnimationFrame(animate);
+      }
+
+      animate();
+    }
+
+    /* ==========================================================================
+       INITIALIZE APP ON LOAD
+       ========================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      initSnowAnimation();
+      initQuotes();
+      renderMenu();
+      updateCartBadge();
+      loadCustomerMeta();
+      renderCart();
+      initStarRating();
+      populateFavoriteItemDropdown();
+      renderReviews();
+    });
+  </script>
+</body>
+</html>
